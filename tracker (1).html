@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cris — Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f3;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e4e2da;
+    --border2: #d0cec4;
+    --text: #1a1917;
+    --text2: #6b6860;
+    --text3: #a09e98;
+    --accent: #2a6b4e;
+    --accent-bg: #eaf3ee;
+    --accent-text: #1a4a33;
+    --blue-bg: #e8f0fb;
+    --blue-text: #1a3a6b;
+    --amber-bg: #fdf3e3;
+    --amber-text: #7a4a10;
+    --red-bg: #fdecea;
+    --red-text: #7a1a1a;
+    --purple-bg: #f0eeff;
+    --purple-text: #3a2a7a;
+    --pink-bg: #fdeef5;
+    --pink-text: #7a1a4a;
+    --gray-bg: #f0efe9;
+    --gray-text: #5a5850;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .sync-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .sync-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: background 0.3s;
+  }
+  .sync-dot.syncing { background: #d4850a; }
+  .sync-dot.error { background: #c0392b; }
+
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 1.75rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .stat-val { font-size: 28px; font-weight: 300; line-height: 1; margin-bottom: 4px; color: var(--text); }
+  .stat-lbl { font-size: 11px; color: var(--text3); letter-spacing: 0.04em; text-transform: uppercase; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.25rem;
+    gap: 0;
+  }
+  .nav-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 14px 16px;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    color: var(--text3);
+    transition: color 0.15s;
+    margin-bottom: -1px;
+  }
+  .nav-btn.active { color: var(--text); border-bottom-color: var(--text); }
+  .nav-btn:hover { color: var(--text2); }
+
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 12px 1.25rem;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    background: var(--surface2);
+  }
+
+  .toolbar input, .toolbar select {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    height: 32px;
+    outline: none;
+  }
+  .toolbar input { flex: 1; min-width: 180px; }
+  .toolbar input:focus, .toolbar select:focus { border-color: var(--border2); }
+
+  .add-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 0 16px;
+    height: 32px;
+    background: var(--text);
+    color: var(--surface);
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .add-btn:hover { opacity: 0.85; }
+
+  .table-wrap { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    white-space: nowrap;
+  }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child > td { border-bottom: none; }
+  tr.subitem-row > td { border-bottom: none; padding: 0; }
+  tbody tr:not(.subitem-row):hover td { background: var(--surface2); }
+  tr.row-done td { opacity: 0.4; }
+  tr.row-done .task-name { text-decoration: line-through; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 9px;
+    border-radius: 20px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  .badge-todo { background: var(--gray-bg); color: var(--gray-text); }
+  .badge-inprogress { background: var(--blue-bg); color: var(--blue-text); }
+  .badge-done { background: var(--accent-bg); color: var(--accent-text); }
+  .badge-pending { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-discussed { background: var(--accent-bg); color: var(--accent-text); }
+  .badge-followup { background: var(--pink-bg); color: var(--pink-text); }
+  .badge-high { background: var(--red-bg); color: var(--red-text); }
+  .badge-medium { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-low { background: var(--gray-bg); color: var(--gray-text); }
+
+  .client-tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: var(--purple-bg);
+    color: var(--purple-text);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .done-check {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    background: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .done-check:hover { border-color: var(--accent); }
+  .done-check.checked { background: var(--accent); border-color: var(--accent); }
+  .done-check.checked::after {
+    content: '';
+    display: block;
+    width: 4px; height: 7px;
+    border: 1.5px solid #fff;
+    border-top: none; border-left: none;
+    transform: rotate(45deg) translateY(-1px);
+  }
+  .done-check.small { width: 13px; height: 13px; }
+  .done-check.small.checked::after { width: 3px; height: 5px; }
+
+  .expand-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 11px; color: var(--text3);
+    padding: 1px 5px; border-radius: 4px;
+    transition: background 0.1s;
+    font-family: 'DM Mono', monospace;
+  }
+  .expand-btn:hover { background: var(--surface2); color: var(--text2); }
+
+  .subitems-wrap { padding: 4px 14px 10px 46px; }
+  .subitem {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .subitem.done-sub { text-decoration: line-through; opacity: 0.5; }
+  .subitem-text { flex: 1; }
+  .subitem-del {
+    background: none; border: none; cursor: pointer;
+    font-size: 12px; color: var(--text3); padding: 0 3px;
+    opacity: 0; transition: opacity 0.1s;
+  }
+  .subitem:hover .subitem-del { opacity: 1; }
+
+  .add-subitem-row { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .add-subitem-row input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; flex: 1;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+  .add-subitem-row input:focus { border-color: var(--border2); }
+  .add-subitem-row button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px; padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    cursor: pointer; color: var(--text2);
+    white-space: nowrap;
+    transition: background 0.1s;
+  }
+  .add-subitem-row button:hover { background: var(--surface2); }
+
+  .empty { text-align: center; padding: 3rem; color: var(--text3); font-size: 13px; }
+
+  .section-head {
+    font-size: 11px; font-weight: 500; color: var(--text3);
+    margin: 1.5rem 1.25rem 0.5rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  .list-area { padding: 0 1.25rem 1.25rem; }
+  .list-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .list-item:last-child { border-bottom: none; }
+  .list-item-text { flex: 1; }
+  .list-item.done-list .list-item-text { text-decoration: line-through; opacity: 0.45; }
+  .list-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 200; align-items: center; justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    width: min(500px, 94vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    animation: modal-in 0.15s ease;
+  }
+  @keyframes modal-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 1.25rem; }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 11px; font-weight: 500; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 5px; }
+  .form-row input, .form-row select, .form-row textarea {
+    font-family: 'DM Sans', sans-serif;
+    width: 100%; font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-row input:focus, .form-row select:focus, .form-row textarea:focus { border-color: var(--border2); }
+  .form-row textarea { resize: vertical; min-height: 72px; }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+  .btn-cancel {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: none; cursor: pointer; color: var(--text2);
+    transition: background 0.1s;
+  }
+  .btn-cancel:hover { background: var(--surface2); }
+  .btn-save {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; padding: 7px 16px;
+    background: var(--text); color: var(--surface);
+    border: none; border-radius: var(--radius); cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .btn-save:hover { opacity: 0.85; }
+
+  @media (max-width: 640px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .main { padding: 1rem; }
+    header { padding: 0 1rem; }
+    .stat-val { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Cris / Tracker</div>
+  <div class="sync-bar">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-status">Connecting...</span>
+  </div>
+</header>
+
+<div class="main">
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Open work tasks</div></div>
+    <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Personal tasks</div></div>
+    <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">Pending discussions</div></div>
+    <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">High priority open</div></div>
+  </div>
+
+  <div class="card">
+    <div class="nav">
+      <button class="nav-btn active" onclick="switchTab('work')">Work tasks</button>
+      <button class="nav-btn" onclick="switchTab('personal')">Personal tasks</button>
+      <button class="nav-btn" onclick="switchTab('discussions')">Discussions</button>
+      <button class="nav-btn" onclick="switchTab('lists')">Lists</button>
+    </div>
+
+    <!-- Work -->
+    <div id="tab-work" class="tab active">
+      <div class="toolbar">
+        <input type="text" placeholder="Search tasks..." oninput="render()" id="work-search">
+        <select onchange="render()" id="work-client">
+          <option value="">All clients</option>
+          <option>Adelman Firm</option>
+          <option>GetWats</option>
+          <option>CRM Experts</option>
+        </select>
+        <select onchange="render()" id="work-status">
+          <option value="">All statuses</option>
+          <option>To Do</option>
+          <option>In Progress</option>
+          <option>Done</option>
+        </select>
+        <button class="add-btn" onclick="openModal('work')">+ Add task</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th style="width:3%"></th>
+          <th style="width:35%">Task</th>
+          <th>Client</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Due</th>
+        </tr></thead>
+        <tbody id="work-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- Personal -->
+    <div id="tab-personal" class="tab">
+      <div class="toolbar">
+        <input type="text" placeholder="Search tasks..." oninput="render()" id="personal-search">
+        <select onchange="render()" id="personal-status">
+          <option value="">All statuses</option>
+          <option>To Do</option>
+          <option>In Progress</option>
+          <option>Done</option>
+        </select>
+        <button class="add-btn" onclick="openModal('personal')">+ Add task</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th style="width:3%"></th>
+          <th style="width:45%">Task</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Due</th>
+        </tr></thead>
+        <tbody id="personal-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- Discussions -->
+    <div id="tab-discussions" class="tab">
+      <div class="toolbar">
+        <input type="text" placeholder="Search topics..." oninput="render()" id="disc-search">
+        <select onchange="render()" id="disc-status">
+          <option value="">All statuses</option>
+          <option>Pending</option>
+          <option>Discussed</option>
+          <option>Follow-up Needed</option>
+        </select>
+        <button class="add-btn" onclick="openModal('discussions')">+ Add topic</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th style="width:3%"></th>
+          <th style="width:30%">Topic</th>
+          <th>With</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Target</th>
+        </tr></thead>
+        <tbody id="disc-body"></tbody>
+      </table></div>
+    </div>
+
+    <!-- Lists -->
+    <div id="tab-lists" class="tab">
+      <div class="toolbar">
+        <button class="add-btn" onclick="openListModal('idea')">+ Idea</button>
+        <button class="add-btn" onclick="openListModal('shopping')">+ Shopping item</button>
+        <button class="add-btn" onclick="openListModal('reading')">+ Reading / Watch</button>
+      </div>
+      <div class="section-head">Ideas &amp; backlog</div>
+      <div class="list-area" id="ideas-list"></div>
+      <div class="section-head">Shopping / supplies</div>
+      <div class="list-area" id="shopping-list"></div>
+      <div class="section-head">Reading / watch list</div>
+      <div class="list-area" id="reading-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+const CLIENTS = ['Adelman Firm','GetWats','CRM Experts'];
+const DEFAULT_CLIENT = 'Adelman Firm';
+const STORAGE_KEY = 'cris_tracker_main';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxKmjW98tY4aRmxBWiVnl3aH3FWTm9d55-JpSW6oXx8n6EvirzGjoz6E1527I2neWO_/exec';
+
+let data = { work:[], personal:[], discussions:[], ideas:[], shopping:[], reading:[] };
+let saveTimer = null;
+let expanded = {};
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+
+function setSyncStatus(state, msg) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-status');
+  dot.className = 'sync-dot' + (state==='syncing'?' syncing':state==='error'?' error':'');
+  txt.textContent = msg;
+}
+
+async function loadData() {
+  setSyncStatus('syncing', 'Loading...');
+  try {
+    const res = await fetch(SCRIPT_URL + '?key=' + STORAGE_KEY);
+    const json = await res.json();
+    if (json.value) data = JSON.parse(json.value);
+    setSyncStatus('ok', 'Synced · Google Sheets');
+  } catch(e) {
+    setSyncStatus('error', 'Load failed — check connection');
+  }
+  render();
+}
+
+async function saveData() {
+  setSyncStatus('syncing', 'Saving...');
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ key: STORAGE_KEY, value: JSON.stringify(data) })
+    });
+    setSyncStatus('ok', 'Synced · Google Sheets');
+  } catch(e) {
+    setSyncStatus('error', 'Save failed');
+  }
+}
+
+function debounceSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveData, 800); }
+
+function switchTab(t) {
+  document.querySelectorAll('.nav-btn').forEach((b,i) =>
+    b.classList.toggle('active', ['work','personal','discussions','lists'][i]===t));
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+}
+
+function statusBadge(s) {
+  const map = {'To Do':'badge-todo','In Progress':'badge-inprogress','Done':'badge-done','Pending':'badge-pending','Discussed':'badge-discussed','Follow-up Needed':'badge-followup'};
+  return `<span class="badge ${map[s]||'badge-todo'}">${s}</span>`;
+}
+function priorityBadge(p) {
+  const map = {'High':'badge-high','Medium':'badge-medium','Low':'badge-low'};
+  return `<span class="badge ${map[p]||'badge-medium'}">${p}</span>`;
+}
+function clientTag(c) { return `<span class="client-tag">${c}</span>`; }
+
+function toggleDone(arrName, id, doneStatus) {
+  const item = data[arrName].find(x=>x.id===id); if(!item) return;
+  item.status = item.status===doneStatus ? 'To Do' : doneStatus;
+  debounceSave(); render();
+}
+function cyclePriority(arrName, id) {
+  const opts = ['High','Medium','Low'];
+  const item = data[arrName].find(x=>x.id===id); if(!item) return;
+  item.priority = opts[(opts.indexOf(item.priority)+1)%opts.length];
+  debounceSave(); render();
+}
+function cycleStatus(arrName, id, opts) {
+  const item = data[arrName].find(x=>x.id===id); if(!item) return;
+  item.status = opts[(opts.indexOf(item.status)+1)%opts.length];
+  debounceSave(); render();
+}
+function toggleListDone(arrName, id) {
+  const item = data[arrName].find(x=>x.id===id); if(!item) return;
+  item.done = !item.done; debounceSave(); render();
+}
+function toggleExpand(id) { expanded[id]=!expanded[id]; render(); }
+
+function toggleSubDone(arrName, itemId, subId) {
+  const item = data[arrName].find(x=>x.id===itemId); if(!item) return;
+  const sub = item.subitems && item.subitems.find(s=>s.id===subId); if(!sub) return;
+  sub.done = !sub.done; debounceSave(); render();
+}
+function addSubitem(arrName, itemId, inputId) {
+  const val = document.getElementById(inputId).value.trim(); if(!val) return;
+  const item = data[arrName].find(x=>x.id===itemId); if(!item) return;
+  if(!item.subitems) item.subitems = [];
+  item.subitems.push({id:uid(), text:val, done:false});
+  expanded[itemId] = true;
+  debounceSave(); render();
+}
+function removeSubitem(arrName, itemId, subId) {
+  const item = data[arrName].find(x=>x.id===itemId); if(!item||!item.subitems) return;
+  item.subitems = item.subitems.filter(s=>s.id!==subId);
+  debounceSave(); render();
+}
+function removeItem(arrName, id) {
+  data[arrName] = data[arrName].filter(x=>x.id!==id);
+  debounceSave(); render();
+}
+
+function subitemsBlock(arrName, item, colspan) {
+  if (!expanded[item.id]) return '';
+  const subs = item.subitems||[];
+  const inputId = 'sub-'+item.id;
+  const subsHtml = subs.map(s=>`
+    <div class="subitem${s.done?' done-sub':''}">
+      <div class="done-check small${s.done?' checked':''}" onclick="toggleSubDone('${arrName}','${item.id}','${s.id}')"></div>
+      <span class="subitem-text">${s.text}</span>
+      <button class="subitem-del" onclick="removeSubitem('${arrName}','${item.id}','${s.id}')">✕</button>
+    </div>`).join('');
+  return `<tr class="subitem-row"><td colspan="${colspan}">
+    <div class="subitems-wrap">
+      ${subsHtml}
+      <div class="add-subitem-row">
+        <input id="${inputId}" placeholder="Add sub-item..." onkeydown="if(event.key==='Enter')addSubitem('${arrName}','${item.id}','${inputId}')">
+        <button onclick="addSubitem('${arrName}','${item.id}','${inputId}')">+ Add</button>
+      </div>
+    </div>
+  </td></tr>`;
+}
+
+function renderStats() {
+  const workOpen = data.work.filter(x=>x.status!=='Done').length;
+  const personalOpen = data.personal.filter(x=>x.status!=='Done').length;
+  const discPending = data.discussions.filter(x=>x.status==='Pending').length;
+  const highPri = [...data.work,...data.personal].filter(x=>x.priority==='High'&&x.status!=='Done').length;
+  document.getElementById('stats-row').innerHTML = [
+    {v:workOpen,l:'Open work tasks'},
+    {v:personalOpen,l:'Personal tasks'},
+    {v:discPending,l:'Pending discussions'},
+    {v:highPri,l:'High priority open'}
+  ].map(s=>`<div class="stat-card"><div class="stat-val">${s.v}</div><div class="stat-lbl">${s.l}</div></div>`).join('');
+}
+
+function renderWork() {
+  const search = document.getElementById('work-search').value.toLowerCase();
+  const client = document.getElementById('work-client').value;
+  const status = document.getElementById('work-status').value;
+  let rows = data.work.filter(x =>
+    (!search || x.task.toLowerCase().includes(search) || (x.client||'').toLowerCase().includes(search)) &&
+    (!client || x.client===client) && (!status || x.status===status));
+  const body = document.getElementById('work-body');
+  if(!rows.length){body.innerHTML=`<tr><td colspan="6"><div class="empty">No work tasks yet</div></td></tr>`;return;}
+  body.innerHTML = rows.map(x => {
+    const subCount = (x.subitems||[]).length;
+    const isExp = expanded[x.id];
+    const expBtn = `<button class="expand-btn" onclick="toggleExpand('${x.id}')">${isExp?'▾':'▸'} ${subCount}</button>`;
+    return `<tr class="${x.status==='Done'?'row-done':''}">
+      <td><div class="done-check${x.status==='Done'?' checked':''}" onclick="toggleDone('work','${x.id}','Done')"></div></td>
+      <td><span class="task-name" style="font-weight:500">${x.task}</span> ${expBtn}
+        ${x.notes?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${x.notes}</div>`:''}</td>
+      <td>${x.client?clientTag(x.client):''}</td>
+      <td><span onclick="cyclePriority('work','${x.id}')">${priorityBadge(x.priority||'Medium')}</span></td>
+      <td><span onclick="cycleStatus('work','${x.id}',['To Do','In Progress','Done'])">${statusBadge(x.status)}</span></td>
+      <td style="color:var(--text3);font-size:12px;white-space:nowrap">${x.due||'—'}</td>
+    </tr>${subitemsBlock('work',x,6)}`;
+  }).join('');
+}
+
+function renderPersonal() {
+  const search = document.getElementById('personal-search').value.toLowerCase();
+  const status = document.getElementById('personal-status').value;
+  let rows = data.personal.filter(x =>
+    (!search || x.task.toLowerCase().includes(search)) && (!status || x.status===status));
+  const body = document.getElementById('personal-body');
+  if(!rows.length){body.innerHTML=`<tr><td colspan="5"><div class="empty">No personal tasks yet</div></td></tr>`;return;}
+  body.innerHTML = rows.map(x => {
+    const subCount = (x.subitems||[]).length;
+    const isExp = expanded[x.id];
+    const expBtn = `<button class="expand-btn" onclick="toggleExpand('${x.id}')">${isExp?'▾':'▸'} ${subCount}</button>`;
+    return `<tr class="${x.status==='Done'?'row-done':''}">
+      <td><div class="done-check${x.status==='Done'?' checked':''}" onclick="toggleDone('personal','${x.id}','Done')"></div></td>
+      <td><span class="task-name" style="font-weight:500">${x.task}</span> ${expBtn}
+        ${x.notes?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${x.notes}</div>`:''}</td>
+      <td><span onclick="cyclePriority('personal','${x.id}')">${priorityBadge(x.priority||'Medium')}</span></td>
+      <td><span onclick="cycleStatus('personal','${x.id}',['To Do','In Progress','Done'])">${statusBadge(x.status)}</span></td>
+      <td style="color:var(--text3);font-size:12px;white-space:nowrap">${x.due||'—'}</td>
+    </tr>${subitemsBlock('personal',x,5)}`;
+  }).join('');
+}
+
+function renderDiscussions() {
+  const search = document.getElementById('disc-search').value.toLowerCase();
+  const status = document.getElementById('disc-status').value;
+  let rows = data.discussions.filter(x =>
+    (!search || x.topic.toLowerCase().includes(search) || (x.with||'').toLowerCase().includes(search)) &&
+    (!status || x.status===status));
+  const body = document.getElementById('disc-body');
+  if(!rows.length){body.innerHTML=`<tr><td colspan="6"><div class="empty">No discussions tracked yet</div></td></tr>`;return;}
+  body.innerHTML = rows.map(x => {
+    const subCount = (x.subitems||[]).length;
+    const isExp = expanded[x.id];
+    const expBtn = `<button class="expand-btn" onclick="toggleExpand('${x.id}')">${isExp?'▾':'▸'} ${subCount}</button>`;
+    return `<tr class="${x.status==='Discussed'?'row-done':''}">
+      <td><div class="done-check${x.status==='Discussed'?' checked':''}" onclick="toggleDone('discussions','${x.id}','Discussed')"></div></td>
+      <td><span class="task-name" style="font-weight:500">${x.topic}</span> ${expBtn}
+        ${x.notes?`<div style="font-size:11px;color:var(--text3);margin-top:2px">${x.notes}</div>`:''}</td>
+      <td style="font-size:12px">${x.with||'—'}</td>
+      <td><span onclick="cyclePriority('discussions','${x.id}')">${priorityBadge(x.priority||'Medium')}</span></td>
+      <td><span onclick="cycleStatus('discussions','${x.id}',['Pending','Discussed','Follow-up Needed'])">${statusBadge(x.status)}</span></td>
+      <td style="color:var(--text3);font-size:12px;white-space:nowrap">${x.target||'—'}</td>
+    </tr>${subitemsBlock('discussions',x,6)}`;
+  }).join('');
+}
+
+function renderLists() {
+  ['ideas','shopping','reading'].forEach(type => {
+    const el = document.getElementById(type+'-list');
+    const arr = data[type];
+    if(!arr.length){el.innerHTML=`<div class="empty" style="padding:1.5rem 0">Nothing here yet</div>`;return;}
+    el.innerHTML = arr.map(x=>`
+      <div class="list-item${x.done?' done-list':''}">
+        <div class="done-check${x.done?' checked':''}" onclick="toggleListDone('${type}','${x.id}')" style="margin-top:1px;flex-shrink:0"></div>
+        <div class="list-item-text">
+          ${x.text}
+          ${x.sub?`<div class="list-sub">${x.sub}</div>`:''}
+        </div>
+        <button class="subitem-del" style="opacity:0.4" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.4" onclick="removeItem('${type}','${x.id}')">✕</button>
+      </div>`).join('');
+  });
+}
+
+function render() { renderStats(); renderWork(); renderPersonal(); renderDiscussions(); renderLists(); }
+
+function buildClientOptions(selected) {
+  return CLIENTS.map(c=>`<option${c===selected?' selected':''}>${c}</option>`).join('');
+}
+
+function openModal(type) {
+  const mc = document.getElementById('modal-content');
+  let html = '';
+  if(type==='work') {
+    html = `<h3>Add work task</h3>
+    <div class="form-row"><label>Task</label><input id="f-task" placeholder="Describe the task" autofocus></div>
+    <div class="form-row"><label>Client</label><select id="f-client">${buildClientOptions(DEFAULT_CLIENT)}</select></div>
+    <div class="form-row"><label>Priority</label><select id="f-priority"><option>Medium</option><option>High</option><option>Low</option></select></div>
+    <div class="form-row"><label>Status</label><select id="f-status"><option>To Do</option><option>In Progress</option><option>Done</option></select></div>
+    <div class="form-row"><label>Due date</label><input id="f-due" type="date"></div>
+    <div class="form-row"><label>Notes</label><textarea id="f-notes" placeholder="Optional notes"></textarea></div>
+    <div class="form-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-save" onclick="saveWork()">Save task</button></div>`;
+  } else if(type==='personal') {
+    html = `<h3>Add personal task</h3>
+    <div class="form-row"><label>Task</label><input id="f-task" placeholder="Describe the task" autofocus></div>
+    <div class="form-row"><label>Priority</label><select id="f-priority"><option>Medium</option><option>High</option><option>Low</option></select></div>
+    <div class="form-row"><label>Status</label><select id="f-status"><option>To Do</option><option>In Progress</option><option>Done</option></select></div>
+    <div class="form-row"><label>Due date</label><input id="f-due" type="date"></div>
+    <div class="form-row"><label>Notes</label><textarea id="f-notes" placeholder="Optional notes"></textarea></div>
+    <div class="form-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-save" onclick="savePersonal()">Save task</button></div>`;
+  } else if(type==='discussions') {
+    html = `<h3>Add discussion topic</h3>
+    <div class="form-row"><label>Topic</label><input id="f-topic" placeholder="What needs to be discussed?" autofocus></div>
+    <div class="form-row"><label>Discuss with</label><input id="f-with" placeholder="Name(s)"></div>
+    <div class="form-row"><label>Priority</label><select id="f-priority"><option>Medium</option><option>High</option><option>Low</option></select></div>
+    <div class="form-row"><label>Status</label><select id="f-status"><option>Pending</option><option>Discussed</option><option>Follow-up Needed</option></select></div>
+    <div class="form-row"><label>Target date</label><input id="f-target" type="date"></div>
+    <div class="form-row"><label>Notes / key points</label><textarea id="f-notes" placeholder="Context or talking points"></textarea></div>
+    <div class="form-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-save" onclick="saveDiscussion()">Save topic</button></div>`;
+  }
+  mc.innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openListModal(type) {
+  const mc = document.getElementById('modal-content');
+  const labels = {idea:'idea / backlog item', shopping:'shopping item', reading:'reading / watch item'};
+  mc.innerHTML = `<h3>Add ${labels[type]}</h3>
+    <div class="form-row"><label>Item</label><input id="f-text" placeholder="Enter item..." autofocus></div>
+    ${type==='shopping'?`<div class="form-row"><label>Details (category, where to buy)</label><input id="f-sub" placeholder="e.g. Personal · Shopee"></div>`:''}
+    <div class="form-actions"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-save" onclick="saveList('${type}')">Save</button></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if(e.target===document.getElementById('modal-overlay')) closeModal();
+});
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModal(); });
+
+function saveWork() {
+  const task = document.getElementById('f-task').value.trim(); if(!task) return;
+  data.work.push({id:uid(), task, client:document.getElementById('f-client').value,
+    priority:document.getElementById('f-priority').value, status:document.getElementById('f-status').value,
+    due:document.getElementById('f-due').value, notes:document.getElementById('f-notes').value.trim(), subitems:[]});
+  debounceSave(); closeModal(); render();
+}
+function savePersonal() {
+  const task = document.getElementById('f-task').value.trim(); if(!task) return;
+  data.personal.push({id:uid(), task, priority:document.getElementById('f-priority').value,
+    status:document.getElementById('f-status').value, due:document.getElementById('f-due').value,
+    notes:document.getElementById('f-notes').value.trim(), subitems:[]});
+  debounceSave(); closeModal(); render();
+}
+function saveDiscussion() {
+  const topic = document.getElementById('f-topic').value.trim(); if(!topic) return;
+  data.discussions.push({id:uid(), topic, with:document.getElementById('f-with').value.trim(),
+    priority:document.getElementById('f-priority').value, status:document.getElementById('f-status').value,
+    target:document.getElementById('f-target').value, notes:document.getElementById('f-notes').value.trim(), subitems:[]});
+  debounceSave(); closeModal(); render();
+}
+function saveList(type) {
+  const text = document.getElementById('f-text').value.trim(); if(!text) return;
+  const sub = document.getElementById('f-sub') ? document.getElementById('f-sub').value.trim() : '';
+  const key = {idea:'ideas', shopping:'shopping', reading:'reading'}[type];
+  data[key].push({id:uid(), text, sub, done:false});
+  debounceSave(); closeModal(); render();
+}
+
+loadData();
+</script>
+</body>
+</html>
